@@ -22,6 +22,7 @@ export default function Start() {
   const [due, setDue] = useState<Date | null>(null)
   const [hasReminder, setHasReminder] = useState(true)
   const [lastWorkout, setLastWorkout] = useState<{ name: string; date: string } | null>(null)
+  const [week, setWeek] = useState<{ done: number; goal: number } | null>(null)
   const running = loadActive()
 
   useEffect(() => {
@@ -30,13 +31,16 @@ export default function Start() {
     const check = async () => {
       const { data, error } = await supabase
         .from('profiles')
-        .select('display_name, reminder_weekdays, reminder_time')
+        .select('display_name, reminder_weekdays, reminder_time, sessions_per_week')
         .eq('user_id', user.id)
         .maybeSingle()
 
       if (!active) return
       if (error) {
-        setStatus({ state: 'error', message: error.message })
+        setStatus({
+          state: 'error',
+          message: navigator.onLine ? error.message : 'Offline und noch keine zwischengespeicherten Daten vorhanden.'
+        })
         return
       }
       if (!data) {
@@ -53,14 +57,21 @@ export default function Start() {
       setDue(nextDue(weekdays, data?.reminder_time ? String(data.reminder_time).slice(0, 5) : null))
       setStatus({ state: 'ok' })
 
-      const [ex, h, plan, lw] = await Promise.all([
+      // Wochenbeginn (Montag 0:00)
+      const monday = new Date()
+      monday.setHours(0, 0, 0, 0)
+      monday.setDate(monday.getDate() - ((monday.getDay() + 6) % 7))
+
+      const [ex, h, plan, lw, wk] = await Promise.all([
         supabase.from('exercises').select('id', { count: 'exact', head: true }),
         supabase.from('equipment_handles').select('id', { count: 'exact', head: true }),
         supabase.from('plans').select('id, name').eq('is_active', true).maybeSingle(),
-        supabase.from('workouts').select('plan_day_name, started_at').not('finished_at', 'is', null).order('started_at', { ascending: false }).limit(1).maybeSingle()
+        supabase.from('workouts').select('plan_day_name, started_at').not('finished_at', 'is', null).order('started_at', { ascending: false }).limit(1).maybeSingle(),
+        supabase.from('workouts').select('id').not('finished_at', 'is', null).gte('started_at', monday.toISOString())
       ])
       if (!active) return
       setCounts({ exercises: ex.count ?? 0, handles: h.count ?? 0 })
+      setWeek({ done: (wk.data ?? []).length, goal: Number(data?.sessions_per_week ?? 2) })
       if (lw.data) setLastWorkout({ name: lw.data.plan_day_name ?? 'Training', date: new Date(lw.data.started_at).toLocaleDateString('de-DE') })
 
       if (plan.data) {
@@ -114,18 +125,16 @@ export default function Start() {
       {status.state === 'error' && (
         <Card title="Systemstatus">
           <div className="space-y-2 text-sm">
-            <p className="font-medium text-red-700">Fehler beim Datenbankzugriff:</p>
+            <p className="font-medium text-red-700">Daten konnten nicht geladen werden:</p>
             <p className="rounded-lg bg-red-50 p-2 font-mono text-red-800">{status.message}</p>
-            <p className="text-sand-700">
-              Tipp: Prüfe, ob die SQL-Skripte im Ordner <code>supabase</code> vollständig ausgeführt wurden.
-            </p>
+            <p className="text-sand-700">Tipp: Internetverbindung prüfen. Bei „permission denied“ die SQL-Skripte im Ordner <code>supabase</code> erneut ausführen.</p>
           </div>
         </Card>
       )}
 
       {counts && (counts.handles === 0 || counts.exercises === 0) && (
         <Card title="Einrichtung abschließen">
-          <ul className="space-y-2 text-sm">
+          <ol className="list-decimal space-y-2 pl-5 text-sm">
             {counts.handles === 0 && (
               <li>
                 <Link to="/einstellungen/ausruestung" className="text-bordeaux-700 underline">Ausrüstung anlegen</Link>
@@ -136,8 +145,24 @@ export default function Start() {
                 <Link to="/uebungen" className="text-bordeaux-700 underline">Übungsbibliothek laden</Link>
               </li>
             )}
-          </ul>
+            <li>
+              <Link to="/plaene" className="text-bordeaux-700 underline">Trainingsplan generieren</Link>
+            </li>
+          </ol>
         </Card>
+      )}
+
+      {week && (
+        <div className="mb-4 rounded-2xl bg-white p-4 shadow-sm">
+          <div className="mb-2 flex items-baseline justify-between">
+            <span className="text-sm font-semibold text-sand-900">Diese Woche</span>
+            <span className="text-sm text-sand-700">{week.done} von {week.goal} Einheiten</span>
+          </div>
+          <div className="h-3 overflow-hidden rounded-full bg-sand-100" role="progressbar" aria-valuemin={0} aria-valuemax={week.goal} aria-valuenow={week.done}>
+            <div className="h-full rounded-full bg-bordeaux-700 transition-[width]" style={{ width: `${Math.min(100, (week.done / Math.max(1, week.goal)) * 100)}%` }} />
+          </div>
+          {week.done >= week.goal && <p className="mt-2 text-sm font-medium text-green-700">Wochenziel erreicht 💪</p>}
+        </div>
       )}
 
       {!running && (
@@ -173,17 +198,6 @@ export default function Start() {
           )}
         </Card>
       )}
-
-      <Card title="Fortschritt des Projekts">
-        <ul className="space-y-1 text-sm text-sand-700">
-          <li>✅ Phase 1: Setup, Login, Datenbank, Installation</li>
-          <li>✅ Phase 2: Ausrüstung & Übungsbibliothek</li>
-          <li>✅ Phase 3: Plan-Generator & Hantel-Setup</li>
-          <li>✅ Phase 4: Trainingsmodus & Pausentimer</li>
-          <li>✅ Phase 5: Statistik, Kalender & Erinnerungen</li>
-          <li>⬜ Phase 6: Feinschliff</li>
-        </ul>
-      </Card>
     </div>
   )
 }

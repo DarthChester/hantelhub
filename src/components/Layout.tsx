@@ -1,8 +1,11 @@
-import { Link, Outlet } from 'react-router-dom'
+import { Link, Outlet, useLocation } from 'react-router-dom'
 import TabBar from './TabBar'
+import StatusBar from './StatusBar'
+import ErrorBoundary from './ErrorBoundary'
 import { DumbbellIcon, GearIcon } from './Icons'
 
 export default function Layout() {
+  const location = useLocation()
   return (
     <div className="flex min-h-screen flex-col">
       <header className="sticky top-0 z-10 bg-bordeaux-700 text-white shadow-md">
@@ -19,9 +22,13 @@ export default function Layout() {
             <GearIcon className="h-6 w-6" />
           </Link>
         </div>
+        <StatusBar />
       </header>
       <main className="mx-auto w-full max-w-xl flex-1 px-4 pb-28 pt-4">
-        <Outlet />
+        {/* key: nach einem Fehler setzt ein Seitenwechsel die Fehleranzeige zurück */}
+        <ErrorBoundary key={location.pathname}>
+          <Outlet />
+        </ErrorBoundary>
       </main>
       <TabBar />
     </div>
