@@ -1,0 +1,40 @@
+@import "tailwindcss";
+
+@theme {
+  --color-bordeaux-50:  #FBF3F4;
+  --color-bordeaux-100: #F5E1E4;
+  --color-bordeaux-200: #E9BCC3;
+  --color-bordeaux-300: #D58E99;
+  --color-bordeaux-400: #BC5E6E;
+  --color-bordeaux-500: #A33B4C;
+  --color-bordeaux-600: #8E2A3A;
+  --color-bordeaux-700: #7B1E2B;
+  --color-bordeaux-800: #5A0F1C;
+  --color-bordeaux-900: #3E0A13;
+
+  --color-sand-50:  #FAF7F5;
+  --color-sand-100: #F3EEEA;
+  --color-sand-200: #E6DED8;
+  --color-sand-300: #D3C8C0;
+  --color-sand-500: #8C7F77;
+  --color-sand-700: #4F4540;
+  --color-sand-900: #2A2421;
+
+  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+
+html, body, #root {
+  min-height: 100%;
+}
+
+body {
+  margin: 0;
+  background-color: var(--color-sand-50);
+  color: var(--color-sand-900);
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior-y: contain;
+}
+
+.pb-safe {
+  padding-bottom: env(safe-area-inset-bottom);
+}
