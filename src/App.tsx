@@ -1,6 +1,8 @@
+import { useEffect } from 'react'
 import { HashRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { AuthProvider, useAuth } from './hooks/useAuth'
 import { configError } from './lib/supabase'
+import { initSync } from './lib/workoutStore'
 import Layout from './components/Layout'
 import Placeholder from './components/Placeholder'
 import Login from './pages/Login'
@@ -9,6 +11,7 @@ import Einstellungen from './pages/Einstellungen'
 import Ausruestung from './pages/Ausruestung'
 import Uebungen from './pages/Uebungen'
 import Plaene from './pages/Plaene'
+import Training from './pages/Training'
 
 function Splash() {
   return (
@@ -31,6 +34,9 @@ function ConfigError({ message }: { message: string }) {
 
 function AppRoutes() {
   const { session, loading } = useAuth()
+  useEffect(() => {
+    if (session) initSync()
+  }, [session])
   if (loading) return <Splash />
   if (!session) return <Login />
 
@@ -38,10 +44,7 @@ function AppRoutes() {
     <Routes>
       <Route element={<Layout />}>
         <Route index element={<Start />} />
-        <Route
-          path="training"
-          element={<Placeholder title="Training" phase={4} items={['Geführter Trainingsmodus', 'Sätze mit Gewicht, Wdh. und RPE', 'Pausentimer mit Vibration', 'Offline-Zwischenspeicher', 'Progressionsvorschläge']} />}
-        />
+        <Route path="training" element={<Training />} />
         <Route path="plaene" element={<Plaene />} />
         <Route path="uebungen" element={<Uebungen />} />
         <Route

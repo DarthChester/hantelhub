@@ -6,7 +6,7 @@ import { useEquipment } from '../hooks/useEquipment'
 import { dbError } from '../lib/errors'
 import { buildEnvironment, checkExercise } from '../lib/availability'
 import { estimateMinutes, SLOT_LABELS, type DayResult } from '../lib/planner'
-import { computeDay, equipmentContext, generatePlan, loadPlanData, reoptimizePlan, rowFromDefaults, saveDayResult } from '../lib/planStore'
+import { activatePlan, computeDay, equipmentContext, generatePlan, loadPlanData, reoptimizePlan, rowFromDefaults, saveDayResult } from '../lib/planStore'
 import { defaultsFor, TIMED_EXERCISES } from '../data/planDefaults'
 import { SEED_EXERCISES } from '../data/seedExercises'
 import { fmtKg } from '../lib/format'
@@ -133,12 +133,21 @@ export default function Plaene() {
 
   const generate = async () => {
     if (!user) return
-    if (plan && !window.confirm('Neuen Plan erstellen? Der aktuelle Plan bleibt gespeichert, wird aber deaktiviert.')) return
+    if (plan && !window.confirm('Neue Variante erstellen? Sie nutzt möglichst andere Übungen. Der aktuelle Plan bleibt gespeichert und kann wieder aktiviert werden.')) return
     setBusy(true)
     setMsg(null)
-    const res = await generatePlan({ userId: user.id, exercises, env, profile, handles, plates })
+    const res = await generatePlan({
+      userId: user.id,
+      exercises,
+      env,
+      profile,
+      handles,
+      plates,
+      avoidExerciseIds: plan ? rows.map((r) => r.exercise_id) : [],
+      variantNumber: plans.length + 1
+    })
     setBusy(false)
-    setMsg(res.error ? { text: res.error, ok: false } : { text: 'Neuer Plan erstellt.', ok: true })
+    setMsg(res.error ? { text: res.error, ok: false } : { text: 'Neuer Plan erstellt und aktiviert.', ok: true })
     await loadPlans()
   }
 
@@ -167,15 +176,19 @@ export default function Plaene() {
     if (!plan || !window.confirm(`Plan „${plan.name}“ löschen? Bereits erfasste Trainings bleiben erhalten.`)) return
     const { error } = await supabase.from('plans').delete().eq('id', plan.id)
     if (error) return setMsg({ text: dbError(error), ok: false })
-    setMsg({ text: 'Plan gelöscht.', ok: true })
+    setMsg({ text: 'Plan gelöscht. Aktiviere einen anderen Plan oder erstelle einen neuen.', ok: true })
     loadPlans()
   }
 
   const activate = async (p: Plan) => {
-    const off = await supabase.from('plans').update({ is_active: false }).eq('is_active', true)
-    const on = off.error ? off : await supabase.from('plans').update({ is_active: true }).eq('id', p.id)
-    if (on.error) return setMsg({ text: dbError(on.error), ok: false })
-    loadPlans()
+    setBusy(true)
+    const err = await activatePlan(p.id)
+    setBusy(false)
+    if (err) return setMsg({ text: err, ok: false })
+    setDayId(null)
+    await loadPlans()
+    setMsg({ text: `„${p.name}“ ist jetzt aktiv.`, ok: true })
+    window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
   const dayRows = rows.filter((r) => r.plan_day_id === dayId).sort((a, b) => a.sort_order - b.sort_order)
@@ -211,8 +224,7 @@ export default function Plaene() {
 
   const swapRow = (row: PlanExercise, ex: Exercise) =>
     mutate(row.plan_day_id, async () => {
-      const d = defaultsFor(ex)
-      const base = rowFromDefaults(ex, d)
+      const base = rowFromDefaults(ex, defaultsFor(ex))
       const { error } = await supabase
         .from('plan_exercises')
         .update({ exercise_id: ex.id, target_weight_kg: base.target_weight_kg, weight_locked: false, notes: base.notes })
@@ -298,9 +310,12 @@ export default function Plaene() {
               </span>
             </label>
             <div className="mt-2 flex flex-wrap gap-2">
-              <button type="button" className={btnSecondary} onClick={generate} disabled={busy}>Neu generieren</button>
+              <button type="button" className={btnSecondary} onClick={generate} disabled={busy}>Neue Variante erstellen</button>
               <button type="button" className={btnDanger} onClick={deletePlan} disabled={busy}>Plan löschen</button>
             </div>
+            <p className="mt-2 text-xs text-sand-500">
+              Tipp: Einen Plan 6–8 Wochen beibehalten, damit du dich in den Übungen steigern kannst – danach eine neue Variante erstellen.
+            </p>
           </Card>
 
           <div className="mb-3 flex flex-wrap gap-2" role="tablist" aria-label="Trainingstage">
@@ -371,23 +386,28 @@ export default function Plaene() {
             </button>
           )}
 
-          <p className="mt-4 text-xs text-sand-500">
-            Progression: Erreichst du in allen Sätzen das obere Ende des Wiederholungsbereichs, schlägt die App ab Phase 4 die nächste machbare Gewichtsstufe vor.
-          </p>
-
-          {plans.length > 1 && (
-            <Card title="Weitere Pläne">
-              <ul className="space-y-2">
-                {plans.filter((p) => !p.is_active).map((p) => (
-                  <li key={p.id} className="flex items-center justify-between gap-2">
-                    <span className="text-sm text-sand-700">{p.name}</span>
-                    <button type="button" className={btnSecondary} onClick={() => activate(p)}>Aktivieren</button>
-                  </li>
-                ))}
-              </ul>
-            </Card>
-          )}
+          <Link to="/training" className={`${btnPrimary} mt-3 w-full`}>Training starten</Link>
         </>
+      )}
+
+      {plans.length > 0 && (
+        <Card title={`Alle Pläne (${plans.length})`}>
+          <ul className="space-y-2">
+            {plans.map((p) => (
+              <li key={p.id} className={`flex items-center justify-between gap-2 rounded-xl border p-3 ${p.is_active ? 'border-bordeaux-300 bg-bordeaux-50' : 'border-sand-200'}`}>
+                <span className="min-w-0">
+                  <span className="block text-sm font-medium text-sand-900">{p.name}</span>
+                  <span className="block text-xs text-sand-500">erstellt am {new Date(p.created_at).toLocaleDateString('de-DE')}</span>
+                </span>
+                {p.is_active ? (
+                  <span className="shrink-0 rounded-full bg-bordeaux-700 px-3 py-1 text-xs font-semibold text-white">aktiv</span>
+                ) : (
+                  <button type="button" className={`${btnSecondary} shrink-0`} onClick={() => activate(p)} disabled={busy}>Aktivieren</button>
+                )}
+              </li>
+            ))}
+          </ul>
+        </Card>
       )}
 
       <Modal

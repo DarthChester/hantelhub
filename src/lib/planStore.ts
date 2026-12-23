@@ -78,6 +78,16 @@ export async function reoptimizePlan(planId: string, ctx: EquipmentContext): Pro
   return null
 }
 
+/** Macht genau einen Plan aktiv und prüft, ob es geklappt hat. */
+export async function activatePlan(planId: string): Promise<string | null> {
+  const off = await supabase.from('plans').update({ is_active: false }).eq('is_active', true).neq('id', planId)
+  if (off.error) return dbError(off.error)
+  const on = await supabase.from('plans').update({ is_active: true }).eq('id', planId).select('id')
+  if (on.error) return dbError(on.error)
+  if (!on.data || on.data.length === 0) return 'Plan konnte nicht aktiviert werden.'
+  return null
+}
+
 export function rowFromDefaults(ex: Exercise, d: ExerciseDefaults) {
   return {
     exercise_id: ex.id,
@@ -92,8 +102,11 @@ export function rowFromDefaults(ex: Exercise, d: ExerciseDefaults) {
   }
 }
 
-/** Wählt Übungen für Tag A/B passend zu Ausrüstung, Raum und Zeitbudget. */
-export function selectExercises(exercises: Exercise[], env: Environment, minutes: number) {
+/**
+ * Wählt Übungen für Tag A/B passend zu Ausrüstung, Raum und Zeitbudget.
+ * avoid: Übungen des bisherigen Plans – werden für eine neue Variante nach hinten gestellt.
+ */
+export function selectExercises(exercises: Exercise[], env: Environment, minutes: number, avoid: Set<string> = new Set()) {
   const suitable = exercises.filter((e) => e.is_active && checkExercise(e, env).length === 0)
   const byName = new Map(suitable.map((e) => [e.name, e]))
   const usedOverall = new Set<string>()
@@ -103,11 +116,15 @@ export function selectExercises(exercises: Exercise[], env: Environment, minutes
     let total = 5
     for (const slot of t.slots) {
       const named = slot.candidates.map((n) => byName.get(n)).filter((e): e is Exercise => !!e)
+      const fallback = suitable.filter((e) => e.primary_muscles.some((m) => slot.fallbackMuscles.includes(m)))
       const free = (e: Exercise) => !chosen.some((c) => c.ex.id === e.id)
+      const fresh = (e: Exercise) => free(e) && !usedOverall.has(e.id)
       const ex =
-        named.find((e) => free(e) && !usedOverall.has(e.id)) ??
+        named.find((e) => fresh(e) && !avoid.has(e.id)) ??
+        (avoid.size > 0 ? fallback.find((e) => fresh(e) && !avoid.has(e.id)) : undefined) ??
+        named.find(fresh) ??
         named.find(free) ??
-        suitable.find((e) => free(e) && !usedOverall.has(e.id) && e.primary_muscles.some((m) => slot.fallbackMuscles.includes(m)))
+        fallback.find(fresh)
       if (!ex) continue
       const d = defaultsFor(ex)
       const add = (d.sets * ((ex.is_unilateral ? 75 : 40) + d.rest)) / 60
@@ -127,22 +144,23 @@ export async function generatePlan(args: {
   profile: Profile | null
   handles: Handle[]
   plates: Plate[]
+  /** Übungen des aktuellen Plans → neue Variante mit anderen Übungen */
+  avoidExerciseIds?: string[]
+  variantNumber?: number
 }): Promise<{ planId: string | null; error: string | null }> {
   const minutes = args.profile?.session_minutes ?? 40
-  const selection = selectExercises(args.exercises, args.env, minutes)
+  const selection = selectExercises(args.exercises, args.env, minutes, new Set(args.avoidExerciseIds ?? []))
   if (selection.every((d) => d.chosen.length === 0)) {
     return { planId: null, error: 'Keine passenden Übungen gefunden – bitte zuerst die Übungsbibliothek laden.' }
   }
 
-  const off = await supabase.from('plans').update({ is_active: false }).eq('is_active', true)
-  if (off.error) return { planId: null, error: dbError(off.error) }
-
+  const n = args.variantNumber ?? 1
   const plan = await supabase
     .from('plans')
     .insert({
       user_id: args.userId,
-      name: `Ganzkörper A/B – Rückenfokus (${new Date().toLocaleDateString('de-DE')})`,
-      is_active: true,
+      name: `Ganzkörper A/B – Variante ${n} (${new Date().toLocaleDateString('de-DE')})`,
+      is_active: false,
       sessions_per_week: args.profile?.sessions_per_week ?? 2,
       minimize_weight_changes: true
     })
@@ -166,5 +184,7 @@ export async function generatePlan(args: {
   if (ins.error) return { planId, error: dbError(ins.error) }
 
   const err = await reoptimizePlan(planId, equipmentContext(args.handles, args.plates, true))
-  return { planId, error: err }
+  if (err) return { planId, error: err }
+  const act = await activatePlan(planId)
+  return { planId, error: act }
 }

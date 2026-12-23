@@ -3,11 +3,14 @@ import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../hooks/useAuth'
 import { fmtKg } from '../lib/format'
+import { loadActive } from '../lib/workoutStore'
 import type { HandleSetup } from '../lib/types'
 import Card from '../components/Card'
 
 type DbStatus = { state: 'loading' } | { state: 'ok' } | { state: 'error'; message: string }
 type NextDay = { planName: string; dayName: string; exerciseCount: number; setup: HandleSetup | null }
+
+const btn = 'inline-flex min-h-11 items-center justify-center rounded-xl bg-bordeaux-700 px-4 font-semibold text-white hover:bg-bordeaux-800'
 
 export default function Start() {
   const { user } = useAuth()
@@ -15,6 +18,8 @@ export default function Start() {
   const [status, setStatus] = useState<DbStatus>({ state: 'loading' })
   const [counts, setCounts] = useState<{ exercises: number; handles: number } | null>(null)
   const [next, setNext] = useState<NextDay | null>(null)
+  const [lastWorkout, setLastWorkout] = useState<{ name: string; date: string } | null>(null)
+  const running = loadActive()
 
   useEffect(() => {
     if (!user) return
@@ -42,13 +47,15 @@ export default function Start() {
       setName(data?.display_name ?? null)
       setStatus({ state: 'ok' })
 
-      const [ex, h, plan] = await Promise.all([
+      const [ex, h, plan, lw] = await Promise.all([
         supabase.from('exercises').select('id', { count: 'exact', head: true }),
         supabase.from('equipment_handles').select('id', { count: 'exact', head: true }),
-        supabase.from('plans').select('id, name').eq('is_active', true).maybeSingle()
+        supabase.from('plans').select('id, name').eq('is_active', true).maybeSingle(),
+        supabase.from('workouts').select('plan_day_name, started_at').not('finished_at', 'is', null).order('started_at', { ascending: false }).limit(1).maybeSingle()
       ])
       if (!active) return
       setCounts({ exercises: ex.count ?? 0, handles: h.count ?? 0 })
+      if (lw.data) setLastWorkout({ name: lw.data.plan_day_name ?? 'Training', date: new Date(lw.data.started_at).toLocaleDateString('de-DE') })
 
       if (plan.data) {
         const days = await supabase.from('plan_days').select('id, name, day_order, handle_setup').eq('plan_id', plan.data.id).order('day_order')
@@ -58,6 +65,7 @@ export default function Start() {
             .from('workouts')
             .select('plan_day_id')
             .in('plan_day_id', list.map((d) => d.id))
+            .not('finished_at', 'is', null)
             .order('started_at', { ascending: false })
             .limit(1)
             .maybeSingle()
@@ -84,7 +92,18 @@ export default function Start() {
   return (
     <div>
       <h1 className="mb-1 text-2xl font-bold text-bordeaux-800">Hallo{name ? `, ${name}` : ''}!</h1>
-      <p className="mb-4 text-sand-700">Willkommen in deinem HomeGym.</p>
+      <p className="mb-4 text-sand-700">
+        Willkommen in deinem HomeGym.{lastWorkout ? ` Letztes Training: ${lastWorkout.name} am ${lastWorkout.date}.` : ''}
+      </p>
+
+      {running && (
+        <Card title="Training läuft">
+          <p className="mb-3 text-sm text-sand-700">
+            {running.dayName} – gestartet um {new Date(running.startedAt).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })} Uhr
+          </p>
+          <Link to="/training" className={`${btn} w-full`}>Training fortsetzen</Link>
+        </Card>
+      )}
 
       {status.state === 'error' && (
         <Card title="Systemstatus">
@@ -115,34 +134,37 @@ export default function Start() {
         </Card>
       )}
 
-      <Card title="Nächste Einheit">
-        {next ? (
-          <div>
-            <p className="text-lg font-bold text-sand-900">{next.dayName}</p>
-            <p className="mb-2 text-sm text-sand-700">{next.exerciseCount} Übungen · {next.planName}</p>
-            {next.setup && next.setup.slots.some((s) => s.used) && (
-              <p className="mb-3 text-sm text-sand-700">
-                Hanteln vorbereiten:{' '}
-                {next.setup.slots.filter((s) => s.used).map((s) => `Hantel ${s.handles.join('+')} ${fmtKg(s.weight)}`).join(' · ')}
-              </p>
-            )}
-            <Link to="/plaene" className="inline-flex min-h-11 items-center rounded-xl bg-bordeaux-700 px-4 font-semibold text-white hover:bg-bordeaux-800">
-              Plan ansehen
-            </Link>
-          </div>
-        ) : (
-          <p className="text-sand-700">
-            Noch kein Trainingsplan. <Link to="/plaene" className="text-bordeaux-700 underline">Jetzt Plan erstellen</Link>
-          </p>
-        )}
-      </Card>
+      {!running && (
+        <Card title="Nächste Einheit">
+          {next ? (
+            <div>
+              <p className="text-lg font-bold text-sand-900">{next.dayName}</p>
+              <p className="mb-2 text-sm text-sand-700">{next.exerciseCount} Übungen · {next.planName}</p>
+              {next.setup && next.setup.slots.some((s) => s.used) && (
+                <p className="mb-3 text-sm text-sand-700">
+                  Hanteln vorbereiten:{' '}
+                  {next.setup.slots.filter((s) => s.used).map((s) => `Hantel ${s.handles.join('+')} ${fmtKg(s.weight)}`).join(' · ')}
+                </p>
+              )}
+              <div className="flex flex-wrap gap-2">
+                <Link to="/training" className={btn}>Training starten</Link>
+                <Link to="/plaene" className="inline-flex min-h-11 items-center px-2 text-bordeaux-700 underline">Plan ansehen</Link>
+              </div>
+            </div>
+          ) : (
+            <p className="text-sand-700">
+              Noch kein Trainingsplan. <Link to="/plaene" className="text-bordeaux-700 underline">Jetzt Plan erstellen</Link>
+            </p>
+          )}
+        </Card>
+      )}
 
       <Card title="Fortschritt des Projekts">
         <ul className="space-y-1 text-sm text-sand-700">
           <li>✅ Phase 1: Setup, Login, Datenbank, Installation</li>
           <li>✅ Phase 2: Ausrüstung & Übungsbibliothek</li>
           <li>✅ Phase 3: Plan-Generator & Hantel-Setup</li>
-          <li>⬜ Phase 4: Trainingsmodus & Pausentimer</li>
+          <li>✅ Phase 4: Trainingsmodus & Pausentimer</li>
           <li>⬜ Phase 5: Statistik, Kalender & Erinnerungen</li>
           <li>⬜ Phase 6: Feinschliff</li>
         </ul>
