@@ -8,6 +8,7 @@ import Start from './pages/Start'
 import Einstellungen from './pages/Einstellungen'
 import Ausruestung from './pages/Ausruestung'
 import Uebungen from './pages/Uebungen'
+import Plaene from './pages/Plaene'
 
 function Splash() {
   return (
@@ -39,12 +40,9 @@ function AppRoutes() {
         <Route index element={<Start />} />
         <Route
           path="training"
-          element={<Placeholder title="Training" phase={4} items={['Geführter Trainingsmodus', 'Sätze mit Gewicht, Wdh. und RPE', 'Pausentimer mit Vibration', 'Offline-Zwischenspeicher']} />}
+          element={<Placeholder title="Training" phase={4} items={['Geführter Trainingsmodus', 'Sätze mit Gewicht, Wdh. und RPE', 'Pausentimer mit Vibration', 'Offline-Zwischenspeicher', 'Progressionsvorschläge']} />}
         />
-        <Route
-          path="plaene"
-          element={<Placeholder title="Pläne" phase={3} items={['Plan-Generator (Ganzkörper A/B, Rückenfokus)', 'Gewichtswechsel minimieren', 'Hantel-Setup pro Einheit', 'Plan-Editor']} />}
-        />
+        <Route path="plaene" element={<Plaene />} />
         <Route path="uebungen" element={<Uebungen />} />
         <Route
           path="statistik"

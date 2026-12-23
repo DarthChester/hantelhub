@@ -83,3 +83,21 @@ export const BackIcon = ({ className = 'h-5 w-5' }: IconProps) => (
     <path d="m15 6-6 6 6 6" />
   </svg>
 )
+
+export const ArrowUpIcon = ({ className = 'h-5 w-5' }: IconProps) => (
+  <svg {...base} className={className}>
+    <path d="m6 15 6-6 6 6" />
+  </svg>
+)
+
+export const ArrowDownIcon = ({ className = 'h-5 w-5' }: IconProps) => (
+  <svg {...base} className={className}>
+    <path d="m6 9 6 6 6-6" />
+  </svg>
+)
+
+export const SwapIcon = ({ className = 'h-5 w-5' }: IconProps) => (
+  <svg {...base} className={className}>
+    <path d="M7 4 3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7" />
+  </svg>
+)

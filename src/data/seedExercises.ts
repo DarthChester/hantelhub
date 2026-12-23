@@ -22,6 +22,8 @@ const s = (
   instructions
 })
 
+const TUER = 'Band sicher in der Tür einklemmen (Türanker oder dicker Knoten), Tür schließen und so stehen, dass sie sich nicht zu dir hin öffnet.'
+
 export const SEED_EXERCISES: SeedExercise[] = [
   // ---------- Rücken ----------
   s('Einarmiges Kurzhantelrudern auf der Ottomane', ['Latissimus', 'Oberer Rücken'], ['Bizeps', 'Hintere Schulter'], 1, true, ['bank'],
@@ -111,5 +113,35 @@ export const SEED_EXERCISES: SeedExercise[] = [
   s('Dead Bug', ['Core'], [], 0, false, [],
     'Rückenlage, Arme nach oben, Knie im 90°-Winkel. Gegengleich Arm und Bein strecken, der untere Rücken bleibt am Boden.'),
   s('Farmer’s Hold', ['Unterarme', 'Oberer Rücken'], ['Core'], 2, false, [],
-    'Schwere Hanteln seitlich halten, aufrecht stehen, Schultern unten. 30–45 Sekunden halten.')
+    'Schwere Hanteln seitlich halten, aufrecht stehen, Schultern unten. 30–45 Sekunden halten.'),
+
+  // ---------- Theraband (Phase 3) ----------
+  s('Band-Straight-Arm-Pulldown', ['Latissimus'], ['Core', 'Trizeps'], 0, false, ['band'],
+    `Band oben in der Tür befestigen. Leicht vorgebeugt mit fast gestreckten Armen das Band im Bogen bis zu den Oberschenkeln ziehen. ${TUER}`),
+  s('Band-Rudern einarmig', ['Latissimus', 'Oberer Rücken'], ['Bizeps'], 0, true, ['band'],
+    `Band auf Brusthöhe in der Tür befestigen. In Schrittstellung das Band mit einer Hand zur Hüfte ziehen, Schulterblatt nach hinten-unten. ${TUER}`),
+  s('Band-Rudern hoch (High Row)', ['Oberer Rücken', 'Hintere Schulter'], ['Bizeps'], 0, false, ['band'],
+    `Band auf Kopfhöhe befestigen. Enden mit hohen Ellbogen Richtung Brust ziehen, Schulterblätter zusammen. ${TUER}`),
+  s('Band-Außenrotation', ['Hintere Schulter'], ['Schultern'], 0, true, ['band'],
+    `Band auf Ellbogenhöhe befestigen, seitlich zur Tür stehen. Ellbogen am Körper (90°), Unterarm nach außen drehen. Leichter Widerstand, gut für gesunde Schultern. ${TUER}`),
+  s('Band-Brustpresse', ['Brust'], ['Trizeps', 'Schultern'], 0, false, ['band'],
+    `Band auf Brusthöhe in der Tür befestigen, mit dem Rücken zur Tür stehen. Enden nach vorne drücken, bis die Arme gestreckt sind. ${TUER}`),
+  s('Band-Flys', ['Brust'], ['Schultern'], 0, false, ['band'],
+    `Band auf Brusthöhe befestigen, Rücken zur Tür. Mit leicht gebeugten Armen die Enden im Bogen vor der Brust zusammenführen. ${TUER}`),
+  s('Band-Seitheben', ['Schultern'], [], 0, false, ['band'],
+    'Mittig auf das Band stellen, Enden seitlich greifen. Arme leicht gebeugt bis auf Schulterhöhe heben, langsam absenken.'),
+  s('Band-Bizepscurls', ['Bizeps'], ['Unterarme'], 0, false, ['band'],
+    'Mittig auf das Band stellen, Enden mit Untergriff halten. Ellbogen am Körper, Unterarme beugen und langsam zurückführen.'),
+  s('Band-Trizepsdrücken', ['Trizeps'], [], 0, false, ['band'],
+    `Band oben in der Tür befestigen. Ellbogen am Körper, Unterarme nach unten strecken, bis die Arme gestreckt sind. ${TUER}`),
+  s('Band-Kniebeuge', ['Quadrizeps', 'Gesäß'], ['Core'], 0, false, ['band'],
+    'Schulterbreit auf das Band stellen, Enden auf Schulterhöhe halten. Tief in die Hocke und gegen den Widerstand aufrichten.'),
+  s('Band-Good-Mornings', ['Beinbeuger', 'Unterer Rücken'], ['Gesäß'], 0, false, ['band'],
+    'Auf das Band stellen, Schlaufe hinter den Nacken legen. Mit geradem Rücken die Hüfte nach hinten schieben und wieder aufrichten.'),
+  s('Seitliche Schritte mit Band', ['Gesäß'], ['Quadrizeps'], 0, false, ['band'],
+    'Band als Schlaufe um die Knie oder Fußgelenke. Leicht in die Knie gehen und kontrolliert seitliche Schritte machen, Spannung halten.'),
+  s('Band-Glute-Kickbacks', ['Gesäß'], ['Beinbeuger'], 0, true, ['band'],
+    'Im Vierfüßlerstand das Band um einen Fuß legen, Enden unter den Händen fixieren. Bein nach hinten-oben strecken, Rücken bleibt ruhig.'),
+  s('Band-Pallof-Press', ['Core'], ['Schultern'], 0, true, ['band'],
+    `Band auf Brusthöhe befestigen, seitlich zur Tür stehen. Band vor der Brust halten und gerade nach vorn drücken, ohne dass der Oberkörper mitdreht. ${TUER}`)
 ]
