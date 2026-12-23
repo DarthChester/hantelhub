@@ -6,7 +6,7 @@ import { useEquipment } from '../hooks/useEquipment'
 import { dbError } from '../lib/errors'
 import { fmtKg, fmtNum, parseDecimal, parseInteger } from '../lib/format'
 import { needOf, SLOT_LABELS } from '../lib/planner'
-import { computeDay, equipmentContext, loadPlanData, reoptimizePlan } from '../lib/planStore'
+import { computeDay, equipmentContext, loadPlanData } from '../lib/planStore'
 import { achievableWeights, describeSide } from '../lib/weights'
 import { youtubeUrl } from '../lib/youtube'
 import { TIMED_EXERCISES } from '../data/planDefaults'
@@ -33,6 +33,7 @@ import {
 import type { Plan, PlanDay, PlanExercise } from '../lib/types'
 import Card from '../components/Card'
 import RestTimer from '../components/RestTimer'
+import SuggestionList from '../components/SuggestionList'
 import { Chip, Message, type Msg, btnDanger, btnPrimary, btnSecondary, inputCls } from '../components/Form'
 import { PlayIcon } from '../components/Icons'
 
@@ -254,6 +255,9 @@ function StartView({ onStart }: { onStart: (w: ActiveWorkout) => void }) {
               {busy ? 'Starte …' : 'Training starten'}
             </button>
           </Card>
+          <p className="text-center text-sm">
+            <Link to="/statistik/kalender" className="text-bordeaux-700 underline">Vergangene Trainings im Kalender ansehen</Link>
+          </p>
         </>
       )}
     </div>
@@ -649,30 +653,6 @@ function WorkoutView({ workout: w, onChange, onFinished }: {
 /* Zusammenfassung                                                       */
 /* ==================================================================== */
 function SummaryView({ data, onDone }: { data: SummaryData; onDone: () => void }) {
-  const { handles, plates } = useEquipment()
-  const [applied, setApplied] = useState<Set<string>>(new Set())
-  const [busy, setBusy] = useState(false)
-  const [msg, setMsg] = useState<Msg>(null)
-  const actionable = data.suggestions.filter((s) => s.newWeight !== null && !applied.has(s.planExerciseId))
-
-  const apply = async (list: Suggestion[]) => {
-    if (list.length === 0) return
-    setBusy(true)
-    setMsg(null)
-    for (const s of list) {
-      const { error } = await supabase.from('plan_exercises').update({ target_weight_kg: s.newWeight }).eq('id', s.planExerciseId)
-      if (error) {
-        setBusy(false)
-        return setMsg({ text: navigator.onLine ? dbError(error) : 'Offline – Vorschläge bitte später übernehmen.', ok: false })
-      }
-    }
-    const plan = await supabase.from('plans').select('minimize_weight_changes').eq('id', data.planId).maybeSingle()
-    const err = await reoptimizePlan(data.planId, equipmentContext(handles, plates, plan.data?.minimize_weight_changes ?? true))
-    setBusy(false)
-    setApplied((prev) => new Set([...prev, ...list.map((s) => s.planExerciseId)]))
-    setMsg(err ? { text: err, ok: false } : { text: 'Übernommen – das Hantel-Setup im Plan wurde neu berechnet.', ok: true })
-  }
-
   return (
     <div>
       <h1 className="mb-1 text-2xl font-bold text-bordeaux-800">Stark! 💪</h1>
@@ -705,34 +685,11 @@ function SummaryView({ data, onDone }: { data: SummaryData; onDone: () => void }
         </Card>
       )}
 
-      <Card title="Vorschläge für das nächste Mal">
-        {data.suggestions.length === 0 ? (
-          <p className="text-sm text-sand-700">Keine Sätze erfasst.</p>
-        ) : (
-          <ul className="space-y-3">
-            {data.suggestions.map((s) => (
-              <li key={s.planExerciseId} className="rounded-xl border border-sand-200 p-3">
-                <p className="font-semibold text-sand-900">{s.name}</p>
-                <p className={`text-sm ${s.kind === 'increase' ? 'text-green-800' : s.kind === 'decrease' ? 'text-amber-800' : 'text-sand-700'}`}>{s.text}</p>
-                {s.newWeight !== null && (
-                  applied.has(s.planExerciseId) ? (
-                    <p className="mt-1 text-sm font-medium text-green-700">✓ übernommen</p>
-                  ) : (
-                    <button type="button" className={`${btnSecondary} mt-2`} onClick={() => apply([s])} disabled={busy}>
-                      {fmtKg(s.newWeight)} übernehmen
-                    </button>
-                  )
-                )}
-              </li>
-            ))}
-          </ul>
-        )}
-        {actionable.length > 1 && (
-          <button type="button" className={`${btnPrimary} mt-3 w-full`} onClick={() => apply(actionable)} disabled={busy}>
-            Alle {actionable.length} Gewichtsvorschläge übernehmen
-          </button>
-        )}
-        <Message msg={msg} />
+      <Card title="Gewichte für das nächste Mal">
+        <p className="mb-3 text-xs text-sand-500">
+          Vorschlag prüfen, bei Bedarf mit −/+ anpassen und übernehmen. Du findest die Vorschläge später auch im Kalender beim jeweiligen Training.
+        </p>
+        <SuggestionList suggestions={data.suggestions} planId={data.planId} />
       </Card>
 
       <button type="button" className={`${btnPrimary} w-full`} onClick={onDone}>Fertig</button>

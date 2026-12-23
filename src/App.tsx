@@ -4,7 +4,6 @@ import { AuthProvider, useAuth } from './hooks/useAuth'
 import { configError } from './lib/supabase'
 import { initSync } from './lib/workoutStore'
 import Layout from './components/Layout'
-import Placeholder from './components/Placeholder'
 import Login from './pages/Login'
 import Start from './pages/Start'
 import Einstellungen from './pages/Einstellungen'
@@ -12,6 +11,7 @@ import Ausruestung from './pages/Ausruestung'
 import Uebungen from './pages/Uebungen'
 import Plaene from './pages/Plaene'
 import Training from './pages/Training'
+import Statistik from './pages/Statistik'
 
 function Splash() {
   return (
@@ -47,10 +47,7 @@ function AppRoutes() {
         <Route path="training" element={<Training />} />
         <Route path="plaene" element={<Plaene />} />
         <Route path="uebungen" element={<Uebungen />} />
-        <Route
-          path="statistik"
-          element={<Placeholder title="Statistik" phase={5} items={['Maximalgewicht je Übung', 'Volumen je Einheit/Muskelgruppe', 'Körpergewicht', 'Kalender & .ics-Erinnerungen']} />}
-        />
+        <Route path="statistik/:tab?" element={<Statistik />} />
         <Route path="einstellungen" element={<Einstellungen />} />
         <Route path="einstellungen/ausruestung" element={<Ausruestung />} />
         <Route path="*" element={<Navigate to="/" replace />} />

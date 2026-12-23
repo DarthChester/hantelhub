@@ -4,6 +4,7 @@ import { supabase } from '../lib/supabase'
 import { useAuth } from '../hooks/useAuth'
 import { fmtKg } from '../lib/format'
 import { loadActive } from '../lib/workoutStore'
+import { formatDue, nextDue } from '../lib/reminders'
 import type { HandleSetup } from '../lib/types'
 import Card from '../components/Card'
 
@@ -18,6 +19,8 @@ export default function Start() {
   const [status, setStatus] = useState<DbStatus>({ state: 'loading' })
   const [counts, setCounts] = useState<{ exercises: number; handles: number } | null>(null)
   const [next, setNext] = useState<NextDay | null>(null)
+  const [due, setDue] = useState<Date | null>(null)
+  const [hasReminder, setHasReminder] = useState(true)
   const [lastWorkout, setLastWorkout] = useState<{ name: string; date: string } | null>(null)
   const running = loadActive()
 
@@ -27,7 +30,7 @@ export default function Start() {
     const check = async () => {
       const { data, error } = await supabase
         .from('profiles')
-        .select('display_name')
+        .select('display_name, reminder_weekdays, reminder_time')
         .eq('user_id', user.id)
         .maybeSingle()
 
@@ -45,6 +48,9 @@ export default function Start() {
         }
       }
       setName(data?.display_name ?? null)
+      const weekdays = ((data?.reminder_weekdays ?? []) as number[]).map(Number)
+      setHasReminder(weekdays.length > 0)
+      setDue(nextDue(weekdays, data?.reminder_time ? String(data.reminder_time).slice(0, 5) : null))
       setStatus({ state: 'ok' })
 
       const [ex, h, plan, lw] = await Promise.all([
@@ -139,6 +145,15 @@ export default function Start() {
           {next ? (
             <div>
               <p className="text-lg font-bold text-sand-900">{next.dayName}</p>
+              {due ? (
+                <p className="text-sm font-medium text-bordeaux-700">Fällig: {formatDue(due)}</p>
+              ) : (
+                !hasReminder && (
+                  <p className="text-sm">
+                    <Link to="/statistik/kalender" className="text-bordeaux-700 underline">Trainingstage & Erinnerung festlegen</Link>
+                  </p>
+                )
+              )}
               <p className="mb-2 text-sm text-sand-700">{next.exerciseCount} Übungen · {next.planName}</p>
               {next.setup && next.setup.slots.some((s) => s.used) && (
                 <p className="mb-3 text-sm text-sand-700">
@@ -165,7 +180,7 @@ export default function Start() {
           <li>✅ Phase 2: Ausrüstung & Übungsbibliothek</li>
           <li>✅ Phase 3: Plan-Generator & Hantel-Setup</li>
           <li>✅ Phase 4: Trainingsmodus & Pausentimer</li>
-          <li>⬜ Phase 5: Statistik, Kalender & Erinnerungen</li>
+          <li>✅ Phase 5: Statistik, Kalender & Erinnerungen</li>
           <li>⬜ Phase 6: Feinschliff</li>
         </ul>
       </Card>
