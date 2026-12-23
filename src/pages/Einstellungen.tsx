@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../hooks/useAuth'
 import Card from '../components/Card'
+import { ChevronRightIcon } from '../components/Icons'
 
 export default function Einstellungen() {
   const { user, signOut } = useAuth()
@@ -35,6 +37,17 @@ export default function Einstellungen() {
     <div>
       <h1 className="mb-4 text-2xl font-bold text-bordeaux-800">Einstellungen</h1>
 
+      <Link
+        to="/einstellungen/ausruestung"
+        className="mb-4 flex min-h-16 items-center justify-between rounded-2xl border border-sand-200 bg-white p-4 shadow-sm hover:border-bordeaux-300"
+      >
+        <span>
+          <span className="block font-semibold text-bordeaux-800">Ausrüstung & Trainingsumgebung</span>
+          <span className="block text-sm text-sand-700">Hanteln, Scheiben, Bänder, Deckenhöhe, Pausenzeit</span>
+        </span>
+        <ChevronRightIcon className="h-6 w-6 text-bordeaux-700" />
+      </Link>
+
       <Card title="Profil">
         <p className="mb-3 text-sm text-sand-700">Angemeldet als {user?.email}</p>
         <label className="block">
@@ -56,12 +69,6 @@ export default function Einstellungen() {
         {message && <p className="mt-2 text-sm text-sand-700" role="status">{message}</p>}
       </Card>
 
-      <Card title="Ausrüstung & Trainingsumgebung">
-        <p className="text-sm text-sand-700">
-          Hantelstangen, Scheiben-Inventar, Deckenhöhe und weitere Sportgeräte kannst du ab Phase 2 hier pflegen.
-        </p>
-      </Card>
-
       <Card title="Konto">
         <button
           type="button"
@@ -72,7 +79,7 @@ export default function Einstellungen() {
         </button>
       </Card>
 
-      <p className="text-center text-xs text-sand-500">HomeGym · Version 0.1.0 (Phase 1)</p>
+      <p className="text-center text-xs text-sand-500">HomeGym · Version 0.2.0 (Phase 2)</p>
     </div>
   )
 }

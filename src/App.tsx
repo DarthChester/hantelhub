@@ -6,6 +6,8 @@ import Placeholder from './components/Placeholder'
 import Login from './pages/Login'
 import Start from './pages/Start'
 import Einstellungen from './pages/Einstellungen'
+import Ausruestung from './pages/Ausruestung'
+import Uebungen from './pages/Uebungen'
 
 function Splash() {
   return (
@@ -43,15 +45,13 @@ function AppRoutes() {
           path="plaene"
           element={<Placeholder title="Pläne" phase={3} items={['Plan-Generator (Ganzkörper A/B, Rückenfokus)', 'Gewichtswechsel minimieren', 'Hantel-Setup pro Einheit', 'Plan-Editor']} />}
         />
-        <Route
-          path="uebungen"
-          element={<Placeholder title="Übungen" phase={2} items={['Startbibliothek mit ca. 30 Übungen', 'Deckenhöhen-Filter', 'YouTube-Suchlinks', 'Eigene Übungen anlegen']} />}
-        />
+        <Route path="uebungen" element={<Uebungen />} />
         <Route
           path="statistik"
           element={<Placeholder title="Statistik" phase={5} items={['Maximalgewicht je Übung', 'Volumen je Einheit/Muskelgruppe', 'Körpergewicht', 'Kalender & .ics-Erinnerungen']} />}
         />
         <Route path="einstellungen" element={<Einstellungen />} />
+        <Route path="einstellungen/ausruestung" element={<Ausruestung />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>
     </Routes>
